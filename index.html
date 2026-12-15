@@ -831,7 +831,11 @@ const standalone=matchMedia('(display-mode: standalone)').matches||navigator.sta
 let hid=false;try{hid=localStorage.getItem('cali.inst')=='1'}catch(e){}
 if(!standalone&&!hid)document.getElementById('inst').classList.remove('hide');
 document.getElementById('instX').addEventListener('click',()=>{document.getElementById('inst').classList.add('hide');try{localStorage.setItem('cali.inst','1')}catch(e){}});
-if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+if('serviceWorker' in navigator){
+let had=!!navigator.serviceWorker.controller,done=false;
+navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!done){done=true;location.reload()}had=true});
+addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update();document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='visible')r.update().catch(()=>{})})}).catch(()=>{}));
+}
 }
 </script>
 <div class="conf" id="conf"></div>
