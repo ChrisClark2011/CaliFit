@@ -154,6 +154,12 @@ textarea{width:100%;min-height:90px;background:var(--card2);color:var(--ink);bor
 <p class="lead">Each move has a rep range. Your target climbs through it, then the next move unlocks.</p>
 <div id="trees"></div>
 </section>
+<section class="view hide" id="v-tricks">
+<h2>Cool <span class="g">tricks.</span></h2>
+<p class="lead">Skills to chase. Each one has its own step-by-step ladder. Add a trick and its current step joins every workout.</p>
+<div class="chips" id="tierSel"></div>
+<div id="tricks"></div>
+</section>
 <section class="view hide" id="v-history">
 <h2>Your <span class="g">progress.</span></h2>
 <p class="lead">Every workout you finish shows up here.</p>
@@ -200,9 +206,30 @@ textarea{width:100%;min-height:90px;background:var(--card2);color:var(--ink);bor
 .awake{font-size:13px;color:var(--mute);margin:-6px 0 14px}
 </style>
 <style>
+.trk{background:var(--card);border:1px solid var(--line);border-radius:18px;margin-bottom:14px;overflow:hidden}
+.trk.on{border:1.5px solid var(--sun)}
+.trk .tt{padding:16px 16px 10px}
+.trk .tt div{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.trk h3{font-size:28px}
+.tier{font:700 12px/1.7 var(--sans);border-radius:6px;padding:0 7px;white-space:nowrap;border:1px solid var(--gdim);color:var(--gold2)}
+.tier.Elite{background:var(--sun);color:#111;border-color:var(--sun)}.tier.Advanced{background:var(--gdim)}
+.trk p{margin:6px 0 0;color:#c9c6bd;font-size:15px}
+.trk .now{display:flex;justify-content:space-between;gap:10px;align-items:center;margin:12px 0 8px;font-size:15px}
+.trk .now b{color:var(--sun)}
+.trk .lockd{margin:10px 0 0;color:var(--mute);font-size:14px}
+.trk .lockd b{color:var(--ink)}
+.trk .acts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;padding:0 16px 14px}
+.trk .acts .add{background:var(--sun);color:#111}
+.trk .acts .rm{background:transparent;border:1px solid var(--sun);color:var(--sun)}
+.trk details{border-top:1px solid var(--line)}
+.trk summary{cursor:pointer;padding:12px 16px;color:var(--mute);font-weight:600;font-size:14px;list-style:none;min-height:44px}
+.trk summary::after{content:" ›"}.trk details[open] summary::after{content:" ⌄"}
+.trk.lk .tt h3{color:#b3b1ab}
+</style>
+<style>
 nav{position:fixed;left:0;right:0;bottom:0;z-index:5;padding:0 12px calc(10px + env(safe-area-inset-bottom))}
 nav div{max-width:520px;margin:0 auto;display:flex;gap:4px;background:#1a1a1ced;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid var(--line);border-radius:999px;padding:5px}
-nav button{flex:1;background:transparent;font-size:15px;color:var(--mute);border-radius:999px}
+nav button{flex:1;background:transparent;font-size:15px;padding:0 6px;color:var(--mute);border-radius:999px}
 nav button.on{background:var(--sun);color:#111}
 #player{position:fixed;inset:0;z-index:10;background:var(--bg);overflow:auto;padding:env(safe-area-inset-top) 0 calc(130px + env(safe-area-inset-bottom))}
 .ptop{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line)}
@@ -269,6 +296,7 @@ nav button.on{background:var(--sun);color:#111}
 <nav><div>
 <button class="on" data-v="today">Today</button>
 <button data-v="skills">Skills</button>
+<button data-v="tricks">Tricks</button>
 <button data-v="history">Progress</button>
 </div></nav>
 <div id="player" class="hide">
@@ -324,6 +352,58 @@ const T=[
 ['Freestanding handstand',5,30,'s','Kick up away from the wall. Balance with your fingertips.'],
 ['Wall handstand push-up',1,8,'r','Back to the wall, lower your head to the floor and press back up.']]}
 ];
+const TR=[
+{id:'x_crow',name:'Crow pose',tier:'Beginner',req:{push:2},desc:'Balance your whole body on your hands with knees resting on your arms. The doorway to every hand-balancing trick.',steps:[
+['Frog stand',10,30,'s','Squat, hands flat, knees pressed into the backs of your elbows. Lean forward until your feet float.'],
+['Crow pose',10,30,'s','Knees high on your upper arms, arms slightly bent, gaze forward. Lift both feet and hold.'],
+['Crow pose, straight arms',5,20,'s','Same balance but push the floor away until your arms lock out.']]},
+{id:'x_skin',name:'Skin the cat',tier:'Beginner',req:{pull:2},desc:'Rotate all the way through your shoulders while hanging. Builds the shoulder mobility needed for levers.',steps:[
+['Tuck skin the cat',3,8,'r','From a hang, tuck knees and roll backward until your hips pass under the bar, then return.'],
+['German hang',10,30,'s','Rotate back through and hang with your arms behind you. Go only as deep as feels okay.'],
+['Skin the cat',3,8,'r','Full rotation through to German hang and back up, slow and controlled.']]},
+{id:'x_elbow',name:'Elbow lever',tier:'Beginner',req:{push:3,core:1},desc:'Hold your body flat and level, balanced on your elbows tucked into your hips. Looks impossible, learns fast.',steps:[
+['Elbow lever lean',10,20,'s','Hands down, fingers back, elbows into your hip bones. Lean forward onto them with feet on the floor.'],
+['Bent-leg elbow lever',5,20,'s','Lean further and lift your feet with knees bent. Squeeze everything.'],
+['Elbow lever',5,20,'s','Straighten your legs. Body flat as a table, balanced on two points.']]},
+{id:'x_dragon',name:'Dragon flag',tier:'Intermediate',req:{core:3},desc:'Bruce Lee’s core move: your body rises in one rigid line with only your shoulders on the bench.',steps:[
+['Lying leg raise',8,15,'r','On a bench, hold the edge behind your head. Raise straight legs to vertical, lower slowly.'],
+['Tuck dragon flag negative',3,6,'r','Roll up to vertical, tuck your knees, and lower your hips slowly with a straight back.'],
+['Dragon flag negative',3,6,'r','Same lowering but with straight legs. Take 4–5 seconds, no bend at the hips.'],
+['Dragon flag',3,8,'r','Lower and raise in one straight line, only your upper back touching the bench.']]},
+{id:'x_back',name:'Back lever',tier:'Intermediate',req:{pull:5},desc:'Hang face-down, body straight and level under the bar. Usually the first lever people get.',steps:[
+['Tuck back lever',8,20,'s','From German hang, pull to horizontal with knees tucked to chest, hips level with the bar.'],
+['Advanced tuck back lever',8,20,'s','Open your hips so your back is flat, knees still bent.'],
+['One-leg back lever',5,15,'s','Extend one leg straight, the other tucked. Switch legs between sets.'],
+['Straddle back lever',5,15,'s','Both legs straight and spread wide. Squeeze glutes, push the bar down.'],
+['Back lever',3,12,'s','Legs together, body in one straight line parallel to the floor.']]},
+{id:'x_front',name:'Front lever',tier:'Advanced',req:{pull:5,core:3},desc:'Hang face-up with your body held perfectly horizontal. A true sign of pulling strength.',steps:[
+['Tuck front lever',8,20,'s','Hang, pull the bar toward your hips with straight arms, knees tucked to chest, back level.'],
+['Advanced tuck front lever',8,20,'s','Flatten your back so hips line up with shoulders, knees still bent.'],
+['One-leg front lever',5,15,'s','Extend one leg straight. Switch legs between sets.'],
+['Straddle front lever',5,15,'s','Both legs straight and wide. Shoulders down, arms locked.'],
+['Front lever',3,12,'s','Legs together, a straight line from shoulders to toes, level with the floor.']]},
+{id:'x_flag',name:'Human flag',tier:'Advanced',req:{pull:5,core:3},desc:'Hold your body sideways off a vertical pole like a flag. The ultimate show-off move.',steps:[
+['Vertical flag',10,20,'s','Grip a pole, top arm pulling, bottom arm pushing. Hold your body vertical, feet off the ground.',1],
+['Tuck flag',5,15,'s','Same grip, lower your body sideways with knees tucked.',1],
+['One-leg flag',5,12,'s','Extend your top leg, bottom leg tucked.',1],
+['Straddle flag',3,10,'s','Both legs straight and spread, body parallel to the floor.',1],
+['Human flag',3,10,'s','Legs together, body fully horizontal.',1]]},
+{id:'x_planche',name:'Planche',tier:'Elite',req:{push:5,hand:1},desc:'Balance your entire body level above the floor on straight arms. One of the hardest skills in calisthenics.',steps:[
+['Planche lean',15,45,'s','Push-up position, hands turned out by your waist. Lean your shoulders far past your hands.'],
+['Tuck planche',5,20,'s','From a frog stand, straighten your arms and lift your knees to your chest.'],
+['Advanced tuck planche',5,15,'s','Flatten your back so hips are level with shoulders, knees still bent.'],
+['Straddle planche',3,12,'s','Legs straight and wide, body parallel to the floor.'],
+['Full planche',2,10,'s','Legs together, body straight and level, supported only by straight arms.']]},
+{id:'x_oap',name:'One-arm pull-up',tier:'Elite',req:{pull:7},desc:'Pull your whole body up with one arm. Pure strength, no shortcuts.',steps:[
+['Typewriter pull-up',3,6,'r','Pull to the bar, then slide side to side over each hand before lowering.',1],
+['Assisted one-arm pull-up',2,6,'r','One hand on the bar, the other holding a towel or band lower down. Use it as little as you can.',1],
+['One-arm negative',2,5,'r','Get to the top with two arms, let go with one, and lower over 5 seconds.',1],
+['One-arm pull-up',1,5,'r','From a dead hang on one arm, pull until your chin clears the bar.',1]]}
+];
+const ALL=T.concat(TR);
+const TIERS=['Beginner','Intermediate','Advanced','Elite'];
+const reqTxt=t=>Object.keys(t.req||{}).map(k=>{const b=T.find(x=>x.id==k);return `${b.name} level ${t.req[k]+1} (${b.steps[t.req[k]][0]})`}).join(' and ');
+const locked=t=>Object.keys(t.req||{}).some(k=>S.lv[k]<t.req[k]);
 const OLD={push:['Wall push-up','Incline push-up','Knee push-up','Push-up','Diamond push-up','Archer push-up','One-arm push-up'],pull:['Dead hang','Scapula pull','Inverted row','Negative pull-up','Pull-up','Archer pull-up','Muscle-up'],legs:['Squat','Split squat','Bulgarian split squat','Shrimp squat','Pistol squat'],core:['Plank','Hollow hold','Hanging knee raise','Hanging leg raise','L-sit'],hand:['Wall plank','Pike push-up','Chest-to-wall handstand','Freestanding handstand','Handstand push-up']};
 const SPL={full:['Full body',[['Full body',['push','pull','legs','core','hand']]]],ul:['Upper / lower',[['Upper',['push','pull','hand']],['Lower',['legs','core']]]],ppl:['Push / pull / legs',[['Push',['push','hand']],['Pull',['pull','core']],['Legs',['legs','core']]]]};
 const VAR={bw:'Bodyweight',wt:'Weighted',tempo:'Tempo',band:'Band'};
@@ -331,13 +411,13 @@ const BANDS=['Light','Medium','Heavy','Extra heavy'];
 const WU=['Wrist circles and palm rocks · 30 sec','Arm circles · 30 sec','Cat-cow · 10 slow reps','Scapula push-ups · 10 reps','Deep squat hold · 30 sec'];
 const $=s=>document.querySelector(s);
 const K='cali.v1',KC='cali.cur';
-const blank=()=>{const o={ver:2,lv:{},tg:{},on:{},ready:{},logs:[],rest:90,goal:3,warm:true,split:'full',di:0,var:{},wu:'kg'};T.forEach(t=>{o.lv[t.id]=0;o.tg[t.id]=t.steps[0][1];o.on[t.id]=t.id!='hand'});return o};
+const blank=()=>{const o={ver:2,lv:{},tg:{},on:{},ready:{},logs:[],rest:90,goal:3,warm:true,split:'full',di:0,var:{},wu:'kg'};ALL.forEach(t=>{o.lv[t.id]=0;o.tg[t.id]=t.steps[0][1];o.on[t.id]=!t.tier&&t.id!='hand'});return o};
 function norm(x){
 const o=blank();if(!x||typeof x!='object')return o;
 o.logs=Array.isArray(x.logs)?x.logs.filter(l=>l&&l.date&&Array.isArray(l.items)):[];
-if(SPL[x.split])o.split=x.split;o.di=Math.max(0,Math.floor(Number(x.di)||0))%SPL[o.split][1].length;if(x.wu=='lb')o.wu='lb';if(x.var)T.forEach(t=>{if(VAR[x.var[t.id]])o.var[t.id]=x.var[t.id]});
+if(SPL[x.split])o.split=x.split;o.di=Math.max(0,Math.floor(Number(x.di)||0))%SPL[o.split][1].length;if(x.wu=='lb')o.wu='lb';if(x.var)ALL.forEach(t=>{if(VAR[x.var[t.id]])o.var[t.id]=x.var[t.id]});
 ['rest','goal'].forEach(k=>{if(Number(x[k])>0)o[k]=Number(x[k])});if(x.warm===false)o.warm=false;
-T.forEach(t=>{const id=t.id;if(x.on&&x.on[id]!=null)o.on[id]=!!x.on[id];
+ALL.forEach(t=>{const id=t.id;if(x.on&&x.on[id]!=null)o.on[id]=!!x.on[id];
 let L=x.lv?Number(x.lv[id]):0;
 if(!x.ver){const nm=(OLD[id]||[])[L];const k=t.steps.findIndex(s=>s[0]==nm);L=k<0?0:k}
 if(!(L>=0))L=0;L=Math.min(Math.floor(L),t.steps.length-1);o.lv[id]=L;
@@ -351,7 +431,7 @@ save();
 const pad=n=>String(n).padStart(2,'0');
 const day=(d=new Date())=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const parse=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
-const tree=id=>T.find(t=>t.id==id);
+const tree=id=>ALL.find(t=>t.id==id);
 const mv=t=>t.steps[S.lv[t.id]];
 const U=(u,side)=>(u=='s'?' sec':' reps')+(side?'/side':'');
 const tgt=(g,u,side)=>g+U(u,side);
@@ -379,13 +459,13 @@ function ask(title,text,btns){$('#mt').textContent=title;$('#mp').textContent=te
 $('#modal').addEventListener('click',e=>{const b=e.target.closest('button');if(e.target.id=='modal'){$('#modal').classList.add('hide');return}if(!b)return;$('#modal').classList.add('hide');const fn=MB[b.dataset.m][1];if(fn)fn()});
 document.addEventListener('keydown',e=>{if(e.key=='Escape')$('#modal').classList.add('hide')});
 
-function readyHTML(){return T.filter(t=>S.ready[t.id]&&t.steps[S.lv[t.id]+1]).map(t=>`<div class="ready"><span>${t.name}: ready for ${t.steps[S.lv[t.id]+1][0]}</span><button data-up="${t.id}">Level up</button></div>`).join('')}
+function readyHTML(){return ALL.filter(t=>S.ready[t.id]&&t.steps[S.lv[t.id]+1]).map(t=>`<div class="ready"><span>${t.name}: ready for ${t.steps[S.lv[t.id]+1][0]}</span><button data-up="${t.id}">Level up</button></div>`).join('')}
 const dayInfo=()=>{const d=SPL[S.split][1];return d[S.di%d.length]};
-const inDay=t=>dayInfo()[1].includes(t.id);
+const inDay=t=>!!t.tier||dayInfo()[1].includes(t.id);
 const vr=id=>S.var[id]||'bw';
 function bestOf(it){if(!it.sets||!it.sets.length)return null;if((it.v||'bw')=='wt'){let bi=0,bw=-1;it.sets.forEach((x,i)=>{const w=Number((it.wt||[])[i])||0;if(w>bw||(w==bw&&x>it.sets[bi])){bw=w;bi=i}});return{val:bw*10000+it.sets[bi],y:bw,lbl:`${bw} ${it.wu||S.wu} × ${it.sets[bi]}`}}const m=Math.max(...it.sets);return{val:m,y:m,lbl:m+U(it.u,it.side)}}
 function records(){const R0={};S.logs.forEach(l=>l.items.forEach(it=>{const v=it.v||'bw',k=it.n+'|'+v,b=bestOf(it);if(!b)return;const r=R0[k]||(R0[k]={k,n:it.n,v,u:it.u,side:it.side,best:null,date:'',hist:[]});r.hist.push([l.date,b.y,b.lbl]);if(!r.best||b.val>r.best.val){r.best=b;r.date=l.date}}));return Object.values(R0).sort((a,b)=>b.date.localeCompare(a.date))}
-function estimate(){let s=S.warm?300:0;T.filter(t=>S.on[t.id]&&inDay(t)).forEach(t=>{const st=mv(t),g=S.tg[t.id];const work=(st[3]=='s'?g:g*3)*(st[5]?2:1);s+=3*work+2*S.rest+40});return Math.round(s/60)}
+function estimate(){let s=S.warm?300:0;ALL.filter(t=>S.on[t.id]&&inDay(t)).forEach(t=>{const st=mv(t),g=S.tg[t.id];const work=(st[3]=='s'?g:g*3)*(st[5]?2:1);s+=3*work+2*S.rest+40});return Math.round(s/60)}
 
 function drawTop(){
 $('#date').textContent=new Date().toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'});
@@ -398,8 +478,8 @@ $('#days').innerHTML=w;
 const sp=SPL[S.split],dn=dayInfo()[0];
 $('#h1').innerHTML=S.split=='full'?'Today’s<br><span class="g">workout.</span>':esc(dn)+'<br><span class="g">day.</span>';
 $('#dsel').innerHTML=sp[1].length>1?`<p class="lbl">${sp[0]} split · tap to pick a different day</p><div class="chips">${sp[1].map((d,i)=>`<button data-day="${i}" class="${S.di%sp[1].length==i?'on':''}" aria-pressed="${S.di%sp[1].length==i}">${d[0]}${S.di%sp[1].length==i?' · next':''}</button>`).join('')}</div>`:'';
-$('#list').innerHTML=(S.warm?`<div class="wu"><span class="n" style="font:400 20px var(--disp)">0</span><span><b>Warm-up</b> · 5 min of joint prep</span></div>`:'')+T.filter(inDay).map((t,i)=>{const s=mv(t);return `<label class="row${i||S.warm?'':' first'}${S.on[t.id]?'':' off'}"><span class="n">${i+1}</span><span><span class="tag">${t.name} · level ${S.lv[t.id]+1}${mastered(t)?' · <span class="chip">Mastered</span>':''}</span><span class="nm">${s[0]}${vr(t.id)!='bw'?`<span class="vtag">${VAR[vr(t.id)]}</span>`:''}</span></span><span class="tg">3 × ${tgt(S.tg[t.id],s[3],s[5])}<small>range ${s[1]}–${s[2]}</small></span><input type="checkbox" aria-label="Include ${t.name}" data-t="${t.id}"${S.on[t.id]?' checked':''}></label>`}).join('');
-const on=T.filter(t=>S.on[t.id]&&inDay(t));
+$('#list').innerHTML=(S.warm?`<div class="wu"><span class="n" style="font:400 20px var(--disp)">0</span><span><b>Warm-up</b> · 5 min of joint prep</span></div>`:'')+T.filter(inDay).concat(TR.filter(t=>S.on[t.id])).map((t,i)=>{const s=mv(t);return `<label class="row${i||S.warm?'':' first'}${S.on[t.id]?'':' off'}"><span class="n">${i+1}</span><span><span class="tag">${t.tier?'<span class="chip">Trick</span> ':''}${t.name}${t.tier?'':' · level '+(S.lv[t.id]+1)}${mastered(t)?' · <span class="chip">Mastered</span>':''}</span><span class="nm">${s[0]}${vr(t.id)!='bw'?`<span class="vtag">${VAR[vr(t.id)]}</span>`:''}</span></span><span class="tg">3 × ${tgt(S.tg[t.id],s[3],s[5])}<small>range ${s[1]}–${s[2]}</small></span><input type="checkbox" aria-label="Include ${t.name}" data-t="${t.id}"${S.on[t.id]?' checked':''}></label>`}).join('');
+const on=ALL.filter(t=>S.on[t.id]&&inDay(t));
 $('#mCount').textContent=on.length;$('#mSets').textContent=on.length*3;$('#mTime').textContent=estimate();
 $('#start').disabled=!on.length;$('#start').textContent=P?'Back to workout':'Start workout';
 $('#todayReady').innerHTML=readyHTML();
@@ -434,7 +514,17 @@ $('#goalSet').innerHTML=[2,3,4,5].map(n=>`<button data-goal="${n}" class="${S.go
 $('#restSet').innerHTML=[60,90,120,180].map(s=>`<button data-rest="${s}" class="${S.rest==s?'on':''}" aria-pressed="${S.rest==s}">${restLbl(s)}</button>`).join('');
 $('#warmSet').innerHTML=[[1,'On'],[0,'Off']].map(([v,l])=>`<button data-warm="${v}" class="${S.warm==!!v?'on':''}" aria-pressed="${S.warm==!!v}">${l}</button>`).join('');
 }
-function drawAll(){drawTop();drawSkills();drawHistory()}
+let TF='All';
+function drawTricks(){
+$('#tierSel').innerHTML=['All',...TIERS].map(x=>`<button data-tier="${x}" class="${TF==x?'on':''}" aria-pressed="${TF==x}">${x}</button>`).join('');
+$('#tricks').innerHTML=TR.filter(t=>TF=='All'||t.tier==TF).map(t=>{const L=S.lv[t.id],lk=locked(t),st=t.steps[L],on=S.on[t.id];
+return `<div class="trk${on?' on':''}${lk?' lk':''}"><div class="tt"><div><h3>${t.name}</h3><span class="tier ${t.tier}">${t.tier}</span></div><p>${t.desc}</p>
+${lk?`<p class="lockd">🔒 Unlocks at <b>${reqTxt(t)}</b>.</p>`:`<div class="now"><span>Step ${L+1} of ${t.steps.length}: <b>${st[0]}</b></span><span>${mastered(t)?'<span class="chip">Mastered</span>':'3 × '+tgt(S.tg[t.id],st[3],st[5])}</span></div><span class="seg">${t.steps.map((_,i)=>`<i class="${i<=L?'on':''}"></i>`).join('')}</span>`}
+${S.ready[t.id]&&t.steps[L+1]?`<div class="ready" style="margin:12px 0 0"><span>Ready for ${t.steps[L+1][0]}</span><button data-up="${t.id}">Level up</button></div>`:''}</div>
+<div class="acts">${on?`<button class="rm" data-trk="${t.id}">Remove from workouts</button>`:`<button class="add" data-trk="${t.id}">${lk?'Start anyway':'Add to workouts'}</button>`}<button data-trkinfo="${t.id}">How to</button></div>
+<details><summary>All ${t.steps.length} steps</summary><ul class="lad">${t.steps.map((x,i)=>`<li class="${i<L?'d':i==L?'c':''}"><button class="${i<L?'dn':i==L?'cur':'lk'}" data-set="${t.id}:${i}"${i==L?' aria-current="step"':''}><b>${x[0]}</b><em>${x[1]}–${x[2]}${U(x[3],x[5])}</em></button></li>`).join('')}</ul></details></div>`}).join('');
+}
+function drawAll(){drawTop();drawSkills();drawTricks();drawHistory()}
 function view(v){document.querySelectorAll('.view').forEach(e=>e.classList.toggle('hide',e.id!='v-'+v));document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v==v));$('#top').classList.toggle('hide',v!='today');scrollTo(0,0)}
 function levelUp(k){const t=tree(k);if(S.lv[k]<t.steps.length-1){S.lv[k]++;S.tg[k]=t.steps[S.lv[k]][1]}delete S.ready[k];save();drawAll();if(P&&P.mode=='done')drawP()}
 function setLevel(k,i){const t=tree(k);S.lv[k]=i;S.tg[k]=t.steps[i][1];delete S.ready[k];save();drawAll()}
@@ -455,7 +545,7 @@ clearInterval(TK);TK=setInterval(tick,250);wake();drawP();tick();
 }
 function startW(){
 if(P)return openP();
-const items=T.filter(t=>S.on[t.id]&&inDay(t)).map(mkItem);if(!items.length)return;
+const items=ALL.filter(t=>S.on[t.id]&&inDay(t)).map(mkItem);if(!items.length)return;
 P={split:S.split,di:S.di,items,start:Date.now(),mode:'log',warm:S.warm?WU.map(()=>false):null};saveP();openP();
 }
 function resumeW(){try{const x=JSON.parse(localStorage.getItem(KC));if(x&&x.items){P=x;openP()}}catch(e){}}
@@ -579,6 +669,12 @@ if(b.dataset.up)return levelUp(b.dataset.up);
 if(b.dataset.set){const[k,i]=b.dataset.set.split(':');const t=tree(k),n=Number(i);if(n==S.lv[k])return;const s=t.steps[n];
 return ask(n<S.lv[k]?'Go back a level?':'Skip ahead?',`Make ${s[0]} your ${t.name} move? Your target starts at 3 × ${tgt(s[1],s[3],s[5])}.`,[[`Switch to ${s[0]}`,()=>setLevel(k,n),'p'],['Cancel',null,'q']])}
 if(b.dataset.rest){S.rest=Number(b.dataset.rest);save();drawAll();return}
+if(b.dataset.tier){TF=b.dataset.tier;drawTricks();return}
+if(b.dataset.trk){const t=tree(b.dataset.trk);if(S.on[t.id]){S.on[t.id]=false;save();drawAll();return}
+const add=()=>{S.on[t.id]=true;save();drawAll()};
+if(locked(t))return ask('Not unlocked yet',`${t.name} is meant for after ${reqTxt(t)}. Starting early raises injury risk. Add it anyway?`,[['Add it anyway',add,'p'],['Not yet',null,'q']]);
+return add()}
+if(b.dataset.trkinfo){const t=tree(b.dataset.trkinfo),st=t.steps[S.lv[t.id]];return ask(st[0],st[4]+` Goal: 3 sets of ${tgt(S.tg[t.id],st[3],st[5])}. Warm up your wrists and shoulders first, and stop if anything hurts sharply.`,[['Got it',null,'p']])}
 if(b.dataset.split){S.split=b.dataset.split;S.di=0;save();drawAll();return}
 if(b.dataset.unit){S.wu=b.dataset.unit;save();drawAll();return}
 if(b.dataset.var){const[k,v]=b.dataset.var.split(':');S.var[k]=v;save();drawAll();return}
