@@ -723,7 +723,7 @@ const WUG=['Leg swings · 10 each way','Deep squat hold · 30 sec'];
 const CD=['Chest and shoulder stretch · 30 sec each side','Forward fold for hamstrings · 45 sec','Wrist stretches · 30 sec','Slow breathing · 1 min'];
 const $=s=>document.querySelector(s);
 const K='cali.v1',KC='cali.cur',KB='cali.bak',KX='cali.bad';
-const blank=()=>{const o={ver:4,goalH:[],unl:{},onb:false,nobar:false,mob:{},aim:null,aimDone:{},snd:true,dl:'',dlSkip:'',chalT:null,brk:null,undo:null,miss:{},tw:{},lastBk:'',lv:{},tg:{},on:{},ready:{},logs:[],rest:90,goal:3,warm:true,split:'full',di:0,var:{},wu:'kg',xp:0,ach:{},chal:{},ups:0,prc:0,trkEver:false,remind:{days:[0,2,4],time:'18:00'}};ALL.forEach(t=>{o.lv[t.id]=0;o.tg[t.id]=t.steps[0][1];o.on[t.id]=!t.tier&&t.id!='hand'});return o};
+const blank=()=>{const o={ver:4,goalH:[],unl:{},onb:false,nobar:false,mob:{},aim:null,aimDone:{},snd:true,dl:'',dlSkip:'',chalT:null,brk:null,undo:null,tu:{},miss:{},tw:{},lastBk:'',lv:{},tg:{},on:{},ready:{},logs:[],rest:90,goal:3,warm:true,split:'full',di:0,var:{},wu:'kg',xp:0,ach:{},chal:{},ups:0,prc:0,trkEver:false,remind:{days:[0,2,4],time:'18:00'}};ALL.forEach(t=>{o.lv[t.id]=0;o.tg[t.id]=t.steps[0][1];o.on[t.id]=!t.tier&&t.id!='hand'});return o};
 /* Every log is rebuilt field by field, so a damaged backup can't break a screen later. */
 const num=(v,d=0)=>{const n=Number(v);return v!==null&&v!==''&&typeof v!='boolean'&&Number.isFinite(n)?n:d};
 const isDay=s=>typeof s=='string'&&/^\d{4}-\d\d-\d\d$/.test(s)&&s>='2000'&&day(parse(s))==s;
@@ -749,7 +749,7 @@ if(Array.isArray(x.goalH))o.goalH=x.goalH.filter(g=>Array.isArray(g)&&isDay(g[0]
 if(!o.goalH.length)o.goalH=[['2000-01-03',o.goal]];
 o.nobar=!!x.nobar;if(x.snd===false)o.snd=false;['dl','dlSkip'].forEach(k=>{if(isDay(x[k]))o[k]=x[k]});
 if(isObj(x.brk)&&isDay(x.brk.d)){const c=m=>{const r={};if(isObj(m))ALL.forEach(t=>{if(num(m[t.id])>0)r[t.id]=num(m[t.id])});return r};o.brk={d:x.brk.d,n:num(x.brk.n),tg:c(x.brk.tg),tw:c(x.brk.tw),...(x.brk.kept?{kept:1}:{}),...(x.brk.done?{done:1}:{})}}
-if(isObj(x.undo)&&num(x.undo.at)>0&&x.ver>=4){const u=x.undo,c=m=>{const r={};if(isObj(m))ALL.forEach(t=>{const n=num(m[t.id],-1);if(n>=0)r[t.id]=n});return r},l=a=>Array.isArray(a)?a.filter(k=>typeof k=='string'&&k in Object(x.unl||{})||typeof k=='string'&&k in Object(x.aimDone||{})):[];o.undo={at:num(u.at),tg:c(u.tg),tw:c(u.tw),miss:c(u.miss),lv:c(u.lv),ready:dayMap(u.ready,k=>ALL.some(t=>t.id==k)),di:Math.max(0,Math.floor(num(u.di))),unl:l(u.unl),aim:l(u.aim)}}
+if(isObj(x.undo)&&num(x.undo.at)>0&&x.ver>=4){const u=x.undo,c=m=>{const r={};if(isObj(m))ALL.forEach(t=>{const n=num(m[t.id],-1);if(n>=0)r[t.id]=n});return r},l=a=>Array.isArray(a)?a.filter(k=>typeof k=='string'&&k in Object(x.unl||{})||typeof k=='string'&&k in Object(x.aimDone||{})):[];o.undo={at:num(u.at),tg:c(u.tg),tw:c(u.tw),tu:isObj(u.tu)?Object.fromEntries(Object.entries(u.tu).filter(e=>/^(kg|lb)$/.test(e[1]))):{},miss:c(u.miss),lv:c(u.lv),ready:dayMap(u.ready,k=>ALL.some(t=>t.id==k)),di:Math.max(0,Math.floor(num(u.di))),unl:l(u.unl),aim:l(u.aim)}}
 if(isObj(x.chalT)&&isDay(x.chalT.d)&&CH[x.chalT.i])o.chalT={d:x.chalT.d,i:Number(x.chalT.i)};
 if(isObj(x.aimDone))ALL.forEach(t=>t.steps.forEach(s=>{if(x.aimDone[s[0]])o.aimDone[s[0]]=1}));
 if(isObj(x.aim)){const t=ALL.find(q=>q.id==x.aim.t);if(t&&t.steps.some(s=>s[0]==x.aim.n))o.aim={t:t.id,n:x.aim.n}}
@@ -763,6 +763,7 @@ if(x.ver==3&&id=='hinge'&&L==4)L=5; /* Nordic curl moved up one when the band st
 if(!(L>=0))L=0;L=Math.min(Math.floor(L),t.steps.length-1);o.lv[id]=L;
 const tg=x.ver&&x.tg&&!moved?Math.min(9999,Math.round(num(x.tg[id]))):0;o.tg[id]=tg>0?tg:t.steps[L][1];
 if(x.ver&&!moved&&x.ready&&x.ready[id])o.ready[id]=true;if(x.miss&&x.miss[id])o.miss[id]=Number(x.miss[id])||0;if(x.tw&&Number(x.tw[id])>0)o.tw[id]=Number(x.tw[id])});
+ALL.forEach(t=>{if(o.tw[t.id])o.tu[t.id]=isObj(x.tu)&&/^(kg|lb)$/.test(x.tu[t.id])?x.tu[t.id]:o.wu});
 if(isDay(x.lastBk))o.lastBk=x.lastBk;
 /* moves whose unlock bonus was already paid */
 if(isObj(x.unl))ALL.forEach(t=>{t.steps.forEach(s=>{if(x.unl[s[0]])o.unl[s[0]]=1});if(x.unl['*'+t.id])o.unl['*'+t.id]=1});
@@ -854,13 +855,21 @@ const vr=id=>S.var[id]||'bw';
 /* weights are kept in the unit they were logged in and converted when compared or shown */
 const conv=(w,a,b)=>a==b||!w?w:Math.round((b=='kg'?w/2.20462:w*2.20462)*2)/2;
 const inKg=(w,u)=>u=='lb'?w/2.20462:w;
-function setUnit(u){if(S.wu==u)return;const f=w=>{const x=conv(w,S.wu,u),q=u=='kg'?2.5:5;return Math.max(q,Math.round(x/q)*q)};[S.tw,S.brk&&S.brk.tw,S.undo&&S.undo.tw].forEach(m=>{if(m)Object.keys(m).forEach(k=>{if(m[k]>0)m[k]=f(m[k])})});S.wu=u}
+/* the working weight stays stored in the unit it was set in, so switching units back and forth never changes it */
+const tw=k=>{const w=S.tw[k]||0,u=S.tu[k]||S.wu;if(!w||u==S.wu)return w;const q=S.wu=='kg'?2.5:5;return Math.max(q,Math.round(conv(w,u,S.wu)/q)*q)};
+const setTw=(k,w)=>{S.tw[k]=w;S.tu[k]=S.wu};
 function bestOf(it){if(!it.sets||!it.sets.length)return null;if((it.v||'bw')=='wt'){let bi=0,bw=-1;it.sets.forEach((x,i)=>{const w=Number((it.wt||[])[i])||0;if(w>bw||(w==bw&&x>it.sets[bi])){bw=w;bi=i}});const u=it.wu||S.wu,sw=conv(bw,u,S.wu);return{val:Math.round(inKg(bw,u)*10)*10000+it.sets[bi],y:sw,lbl:`${sw} ${S.wu} × ${it.sets[bi]}`}}const m=Math.max(...it.sets);return{val:m,y:m,lbl:m+U(it.u,it.side)}}
 function records(){const R0={};S.logs.forEach(l=>l.items.forEach(it=>{const v=it.v||'bw',k=it.n+'|'+v,b=bestOf(it);if(!b)return;const r=R0[k]||(R0[k]={k,n:it.n,v,u:it.u,side:it.side,best:null,date:'',hist:[]});r.hist.push([l.date,b.y,b.lbl]);if(!r.best||b.val>r.best.val){r.best=b;r.date=l.date}}));return Object.values(R0).sort((a,b)=>b.date.localeCompare(a.date))}
 function estimate(){let s=S.warm?300:0;dayMoves().forEach(t=>{const st=mv(t),g=lite(S.tg[t.id]);const work=(st[3]=='s'?g:g*3)*(st[5]?2:1);s+=NS()*work+(NS()-1)*(t.tier||t.id=='hand'?Math.max(S.rest,150):S.rest)+40});return Math.round(s/60)}
 
-const nextDay=()=>{const ds=dset(),on=n=>{const d=new Date();d.setDate(d.getDate()-n);return ds.has(day(d))},done=dayState()=='done',d=new Date();
-d.setDate(d.getDate()+(S.split=='full'?2:on(1)&&on(2)?2:1)-(done?0:1));/* follow the chosen training days when they fit the goal */if(S.remind.days.length==S.goal)for(let i=0;i<7&&!S.remind.days.includes((d.getDay()+6)%7);i++)d.setDate(d.getDate()+1);return `${S.split=='full'?'Full body':dayInfo()[0]}, ${d.toLocaleDateString(undefined,{weekday:'long'})}`};
+/* Days still open this week, leaving room for recovery: n is days from today */
+const dayAt=n=>{const d=new Date();d.setDate(d.getDate()+n);return day(d)};
+const okDay=(n,ds)=>S.split=='full'?!ds.has(dayAt(n-1)):!(ds.has(dayAt(n-1))&&ds.has(dayAt(n-2))&&ds.has(dayAt(n-3)));
+function room(from=0){const ds=new Set(dset()),end=6-(new Date().getDay()+6)%7;let c=0;for(let n=from;n<=end;n++)if(!ds.has(dayAt(n))&&okDay(n,ds)){ds.add(dayAt(n));c++}return c}
+const nextDay=()=>{const ds=dset();let n=dayState()=='train'?0:1;while(!okDay(n,ds))n++;
+/* follow the chosen training days, unless waiting would miss a goal that is still in reach */
+if(S.remind.days.length==S.goal){let c=n;while(!S.remind.days.includes((parse(dayAt(c)).getDay()+6)%7))c++;const need=curGoal()-inWeek(wkStart(new Date()),ds);if(need<=0||need>room(n)||room(c)>=need)n=c}
+return `${S.split=='full'?'Full body':dayInfo()[0]}, ${parse(dayAt(n)).toLocaleDateString(undefined,{weekday:'long'})}`};
 /* ---------- back after a break: targets ease once, and can be put back */
 const lastDay=()=>S.logs.length?S.logs[S.logs.length-1].date:'';
 const daysOff=()=>lastDay()?Math.round((parse(day())-parse(lastDay()))/864e5):0;
@@ -941,7 +950,7 @@ const setXP=(it,v)=>Math.max(1,Math.round(Math.min(Number(v)||0,3*it.g)*(it.u=='
 const rankOf=l=>{let r=0;RANKS.forEach((x,i)=>{if(l>=x[0])r=i});return r};
 const badge=(ri,sz)=>{const c=RANKS[ri][2];return `<svg width="${sz}" height="${sz}" viewBox="0 0 40 44" aria-hidden="true"><path d="M20 2 37 8v13c0 11-7.5 18-17 21C10.5 39 3 32 3 21V8z" fill="${c}" stroke="#0a0a0b" stroke-width="2"/><path d="M20 7 32.5 11.3V21c0 8-5.3 13.4-12.5 15.8C12.8 34.4 7.5 29 7.5 21v-9.7z" fill="none" stroke="#000" stroke-opacity=".3" stroke-width="1.5"/><text x="20" y="28.5" text-anchor="middle" font-family="Anton,Impact,sans-serif" font-size="17" fill="#111">${RANKS[ri][1][0]}</text></svg>`};
 const CH=[['Log 60 reps today',d=>d.reps>=60,p=>p.reps>=60],['Hold for 90 seconds in total today',d=>d.secs>=90,p=>p.secs>=90],['Finish every set in today’s plan',d=>d.all,p=>1],['Hit your target on 2 moves',d=>d.hits>=2,p=>p.moves>=2],['Do one extra set on any move',d=>d.max>NS(),p=>1],['Finish a workout before noon',d=>d.am,p=>new Date().getHours()<11],['Beat a personal record',d=>d.prs>=1,p=>p.hist],['Log 12 sets today',d=>d.sets>=12,p=>p.sets>=12],['Do the 6-minute mobility flow',d=>false,p=>false]];const CMOB=CH.length-1;
-const chPlan=()=>{const on=dayMoves();let reps=0,secs=0;on.forEach(t=>{const st=mv(t),g=S.tg[t.id]*NS()*(st[5]?2:1);if(st[3]=='s')secs+=g;else reps+=g});return{moves:on.length,sets:on.length*NS(),reps,secs,hist:S.logs.length>0}};
+const chPlan=()=>{const on=dayMoves();let reps=0,secs=0;on.forEach(t=>{const st=mv(t),g=lite(S.tg[t.id])*NS()*(st[5]?2:1);if(st[3]=='s')secs+=g;else reps+=g});return{moves:on.length,sets:on.length*NS(),reps,secs,hist:S.logs.length>0}};
 /* The challenge is picked once a day and stays the same, whatever you train or change */
 const chToday=()=>{const k=day();if(S.chalT&&S.chalT.d==k&&CH[S.chalT.i])return CH[S.chalT.i];let h=7;for(const c of k)h=(h*31+c.charCodeAt(0))>>>0;const p=chPlan(),ok=CH.map((c,i)=>i).filter(i=>CH[i][2](p)&&!((light()||S.brk&&S.brk.d==lastDay())&&(i==4||i==6))),L=dayState()=='rest'?[CMOB]:ok.length?ok:[0],i=L[h%L.length];S.chalT={d:k,i};save();return CH[i]};
 function todayData(){const d={reps:0,secs:0,all:false,hits:0,max:0,am:false,prs:0,sets:0};S.logs.filter(l=>l.date==day()).forEach(l=>{l.items.forEach(it=>{d.sets+=it.sets.length;d.max=Math.max(d.max,it.sets.length);it.sets.forEach(v=>{v*=it.side?2:1;if(it.u=='r')d.reps+=v;else d.secs+=v})});const m=l.meta||{};d.hits+=m.hits||0;d.prs+=m.prs||0;if(m.all)d.all=true;if(l.at&&new Date(l.at).getHours()<12)d.am=true});return d}
@@ -987,8 +996,8 @@ $('#rkPill').innerHTML=`${badge(ri,26)}<b>Lv ${L}</b>`;
 $('#xpCard').innerHTML=`${badge(ri,46)}<div><b>${RANKS[ri][1]} · Level ${L}</b><div class="xpbar"><i style="width:${pct}%"></i></div><small>${(S.xp-a).toLocaleString()} / ${(b-a).toLocaleString()} XP to level ${L+1}${nx?` · ${nx[1]} at level ${nx[0]}`:''}</small></div>`;
 const c=chToday(),done=!!S.chal[day()];
 $('#chal').innerHTML=`<div class="chal${done?' done':''}"><small>Daily challenge${done?' · done':''}</small><b>${c[0]}</b><span>${done?'✓':'+75 XP'}</span></div>`;
-const n=inWeek(wkStart(new Date()),dset()),left=7-((new Date().getDay()+6)%7)-(dset().has(day())?1:0),need=curGoal()-n,sk=streaks(),st=sk.now;
-$('#risk').textContent=need>0?(need>left?(st&&sk.sh?`This week’s goal is out of reach, but a shield will protect your ${st}-week streak.`:`This week’s goal is out of reach. Anything you do still earns XP.`):need==left?`${need} workout${need>1?'s':''} in ${left} day${left>1?'s':''} would hit your goal.${st&&sk.sh?' A shield has you covered if not.':''}`:`${need} more workout${need>1?'s':''} this week${st?` keeps your ${st}-week streak going`:' to hit your goal'}. ${left} day${left>1?'s':''} left.`):`Goal hit. Streak bonus this week: ×${(1+.1*Math.min(5,st)).toFixed(1)} XP.`;
+const n=inWeek(wkStart(new Date()),dset()),left=room(),need=curGoal()-n,sk=streaks(),st=sk.now;
+$('#risk').textContent=need>0?(need>left?(st&&sk.sh?`This week’s goal is out of reach, but a shield will protect your ${st}-week streak.`:`This week’s goal is out of reach. Anything you do still earns XP.`):need==left?`${need} more workout${need>1?'s':''} by Sunday would hit your goal.${st&&sk.sh?' A shield has you covered if not.':''}`:`${need} more workout${need>1?'s':''} this week${st?` keeps your ${st}-week streak going`:' to hit your goal'}.`):`Goal hit. Streak bonus this week: ×${(1+.1*Math.min(5,st)).toFixed(1)} XP.`;
 $('#prof').innerHTML=`${badge(ri,72)}<div><b>${RANKS[ri][1]}</b><small>Level ${L} · ${S.xp.toLocaleString()} XP total</small><div class="xpbar"><i style="width:${pct}%"></i></div><small>${(b-S.xp).toLocaleString()} XP to level ${L+1}</small><div class="ranks">${RANKS.map((r,i)=>`<span class="${i<=ri?'on':''}" title="${r[1]} · level ${r[0]}">${badge(i,20)}</span>`).join('')}</div></div>`;
 const got=ACH.filter(x=>S.ach[x[0]]).length;$('#bdc').textContent=`${got} of ${ACH.length}`;
 const gs=gstats(),bp=x=>S.ach[x[0]]?1:Math.min(.99,(BP[x[0]]?BP[x[0]][0](gs)/BP[x[0]][1]:0)),bs=allB?ACH:[...ACH.filter(x=>!S.ach[x[0]]).sort((a,b)=>bp(b)-bp(a)).slice(0,3),...ACH.filter(x=>S.ach[x[0]]).sort((a,b)=>String(S.ach[b[0]]).localeCompare(String(S.ach[a[0]])))].concat(ACH.filter(x=>!S.ach[x[0]]).sort((a,b)=>bp(b)-bp(a)).slice(3)).slice(0,6);
@@ -1030,7 +1039,7 @@ function wake(){try{if(navigator.wakeLock&&P)navigator.wakeLock.request('screen'
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='visible'){if(P){wake();tick()}newDay()}});
 let shown=day();function newDay(){if(shown!=day()){shown=day();drawAll()}}setInterval(newDay,60000);
 function prevFor(n,v){for(let k=S.logs.length-1;k>=0;k--){const it=S.logs[k].items.find(x=>x.n==n&&(x.v||'bw')==v);if(it)return it}return null}
-function mkItem(t){const s=mv(t);return{t:t.id,tn:t.name,n:s[0],g:lite(S.tg[t.id]),u:s[3],side:s[5]?1:0,tip:s[4]+(vr(t.id)=='tempo'?' Tempo: 3 sec down, 1 sec pause, 3 sec up.':''),v:vr(t.id),wu:S.wu,tw:S.tw[t.id]||0,band:'',...(p=>({prev:p?p.sets:[],pw:(p&&p.wt||[]).map(w=>conv(w,p.wu||S.wu,S.wu)),band:p&&p.band||''}))(prevFor(s[0],vr(t.id))),rows:Array.from({length:NS()},()=>({v:'',w:'',done:false}))}}
+function mkItem(t){const s=mv(t);return{t:t.id,tn:t.name,n:s[0],g:lite(S.tg[t.id]),u:s[3],side:s[5]?1:0,tip:s[4]+(vr(t.id)=='tempo'?' Tempo: 3 sec down, 1 sec pause, 3 sec up.':''),v:vr(t.id),wu:S.wu,tw:tw(t.id),band:'',...(p=>({prev:p?p.sets:[],pw:(p&&p.wt||[]).map(w=>conv(w,p.wu||S.wu,S.wu)),band:p&&p.band||''}))(prevFor(s[0],vr(t.id))),rows:Array.from({length:NS()},()=>({v:'',w:'',done:false}))}}
 const restBtns='<button data-r="-15" aria-label="15 seconds less">−15</button><button data-r="15" aria-label="15 seconds more">+15</button><button class="sk" data-r="skip">Skip</button>';
 function openP(){
 try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume&&ac.resume()}catch(e){}
@@ -1136,7 +1145,7 @@ const L={date,at:end,min:Math.max(1,Math.round(secs/60)),items:P.items.map(it=>{
 if(!L.items.length)return closeP(true);
 if(nsets(L)<Math.ceil(plan/3))L.short=1;
 const RB={},prevs={};records().forEach(r=>{RB[r.k]=r.best});L.items.forEach(it=>{prevs[it.n+'|'+it.v]=prevFor(it.n,it.v)});
-const had=logged(),sh0=streaks().sh,cp=o=>({...o}),u0={at:end,tg:cp(S.tg),tw:cp(S.tw),miss:cp(S.miss),lv:cp(S.lv),ready:cp(S.ready),di:S.di},un0=cp(S.unl),ad0=cp(S.aimDone);
+const had=logged(),sh0=streaks().sh,cp=o=>({...o}),u0={at:end,tg:cp(S.tg),tw:cp(S.tw),tu:cp(S.tu),miss:cp(S.miss),lv:cp(S.lv),ready:cp(S.ready),di:S.di},un0=cp(S.unl),ad0=cp(S.aimDone);
 const same=S.logs.filter(l=>l.date==date),extra=same.some(l=>!l.short),did=new Set(same.flatMap(l=>l.items.map(it=>it.t)));
 const ws=wkStart(parse(date)),n0=inWeek(ws,dset()),xp0=S.xp,st0=wkStreak();
 {let k=S.logs.length;while(k&&S.logs[k-1].date>date)k--;S.logs.splice(k,0,L)}
@@ -1153,9 +1162,9 @@ if(P.light){P.res[it.t]={hit,msg:'Lighter week. Your full targets come back on M
 if(P.quick){P.res[it.t]={hit,msg:`Short session. Your target of ${T1()} is waiting for a full workout.`};return}
 const wtd=it.v=='wt'&&it.wt&&Math.max(0,...it.wt)>0;
 /* working weight: the most you used on enough sets to count, so going lighter lowers it too */
-if(wtd){const ws2=it.wt.filter((w,j)=>!hit||it.sets[j]>=it.g).sort((a,b)=>b-a),w0=ws2[Math.min(need,ws2.length)-1]||0;S.tw[it.t]=conv(w0,it.wu,S.wu)}
+const tw0=tw(it.t);if(wtd){const ws2=it.wt.filter((w,j)=>!hit||it.sets[j]>=it.g).sort((a,b)=>b-a),w0=ws2[hit?Math.min(need,ws2.length)-1:Math.floor((ws2.length-1)/2)]||0;setTw(it.t,conv(w0,it.wu,S.wu))}
 if(hit){S.miss[it.t]=0;up=true;
-if(wtd&&S.tg[it.t]>=st[2]){const add=S.wu=='kg'?2.5:5;S.tw[it.t]=(S.tw[it.t]||0)+add;if(last(t))pay('*'+it.t);S.tg[it.t]=st[1];msg=`Load up: ${S.tw[it.t]} ${S.wu} next time, reps reset to ${st[1]}.`}
+if(wtd&&S.tg[it.t]>=st[2]){const add=S.wu=='kg'?2.5:5;setTw(it.t,tw(it.t)+add);if(last(t))pay('*'+it.t);S.tg[it.t]=st[1];msg=`Load up: ${S.tw[it.t]} ${S.wu} next time, reps reset to ${st[1]}.`}
 else if(S.tg[it.t]<st[2]){const g0=S.tg[it.t],d=inc(st,g0),nt=Math.min(st[2],g0+(st[3]=='s'?Math.max(d,3):Math.max(2*d,3)),Math.max(g0+d,Math.min(...best)));S.tg[it.t]=nt;msg=`New target: ${NSB()} × ${T1()}`}
 else if(!last(t)){const nx=t.steps[S.lv[it.t]+1][0];S.ready[it.t]=true;pay(nx);if(needBar(t,S.lv[it.t]+1)){S.tg[it.t]+=inc(st,S.tg[it.t]);msg=`${nx} is unlocked, but it needs a bar. Until then: ${T1()}.`}else msg=`Top of the range. ${nx} is unlocked.`}
 else{pay('*'+it.t);S.tg[it.t]+=inc(st,S.tg[it.t]);msg=`Mastered. New target: ${T1()}`}}
@@ -1164,6 +1173,7 @@ else{const v0=prevs[it.n+'|'+it.v],a=vol(it),b=vol(v0),gain=v0&&a>b;
 if(gain){S.miss[it.t]=0;msg=wtd?`More total work than last time. Same target: ${T1()}.`:`Up ${a-b}${it.u=='s'?' sec':' rep'+(a-b>1?'s':'')} in total on last time. Same target: ${T1()}.`}
 else{S.miss[it.t]=(S.miss[it.t]||0)+1;if(S.miss[it.t]>=2&&S.tg[it.t]>st[1]){S.tg[it.t]=Math.max(st[1],S.tg[it.t]-inc(st,S.tg[it.t]));S.miss[it.t]=0;msg=`Stuck for two sessions, so the target eases to ${T1()}. That gives you room to build again.`}
 else{const k=it.sets.findIndex(v=>v<it.g);msg=k>=0?`Set ${k+1}: ${it.sets[k]} of ${it.g}. Try ${T1()} again.`:`Same target next time: ${T1()}.`}}}
+if(wtd&&tw(it.t)!=tw0&&!/^Load up/.test(msg))msg+=` Working weight: ${tw(it.t)} ${S.wu}.`;
 P.res[it.t]={hit,up,msg}});
 {const hits=Object.values(P.res).filter(r=>r.hit).length,prs=Object.keys(P.prs).length;
 L.meta={hits,prs,all};S.prc+=prs;
@@ -1285,7 +1295,7 @@ if(locked(t))return ask('Not unlocked yet',`${t.name} is meant for after ${reqTx
 return add()}
 if(b.dataset.trkinfo){const t=tree(b.dataset.trkinfo);return moveSheet(t,S.lv[t.id])}
 if(b.dataset.split){S.split=b.dataset.split;S.di=0;if(S.split=='ppl'&&!S.on.hand){S.on.hand=true;toast('Handstand added to push days')}save();drawAll();return}
-if(b.dataset.unit){setUnit(b.dataset.unit);save();drawAll();return}
+if(b.dataset.unit){S.wu=b.dataset.unit;save();drawAll();return}
 if(b.dataset.var){const[k,v]=b.dataset.var.split(':');S.var[k]=v;save();drawAll();return}
 if(b.dataset.rec)return showRec(b.dataset.rec);
 if(b.dataset.goal){setGoal(Number(b.dataset.goal));save();drawAll();return}
@@ -1303,7 +1313,7 @@ try{const f=new File([txt],name,{type:'application/json'});if(navigator.canShare
 dl(new Blob([txt],{type:'application/json'}),name);ok('Backup file saved.')}
 /* Take a workout back out. If it was the latest one, its target changes are undone too. */
 function dropLog(i,l){S.logs.splice(i,1);S.xp=Math.max(0,S.xp-Math.max(0,(l.xp||0)-(l.bx||0)));S.prc=Math.max(0,S.prc-((l.meta||{}).prs||0));
-const u=S.undo;if(u&&u.at==l.at){new Set(l.items.map(it=>it.t)).forEach(k=>{if(S.lv[k]!==u.lv[k]||!(u.tg[k]>0))return;S.tg[k]=u.tg[k];if(u.tw[k]>0)S.tw[k]=u.tw[k];else delete S.tw[k];S.miss[k]=u.miss[k]||0;if(u.ready[k])S.ready[k]=true;else delete S.ready[k]});
+const u=S.undo;if(u&&u.at==l.at){new Set(l.items.map(it=>it.t)).forEach(k=>{if(S.lv[k]!==u.lv[k]||!(u.tg[k]>0))return;S.tg[k]=u.tg[k];if(u.tw[k]>0){S.tw[k]=u.tw[k];S.tu[k]=u.tu[k]||S.wu}else delete S.tw[k];S.miss[k]=u.miss[k]||0;if(u.ready[k])S.ready[k]=true;else delete S.ready[k]});
 u.unl.forEach(k=>{delete S.unl[k]});u.aim.forEach(k=>{delete S.aimDone[k]});S.di=u.di%SPL[S.split][1].length;S.undo=null}
 if(S.chal[l.date]&&(l.date!=day()||chToday()!=CH[CMOB])&&(l.date==day()?!chToday()[1](todayData()):!S.logs.some(q=>q.date==l.date)))delete S.chal[l.date]}
 function restoreFrom(txt){let x;try{x=JSON.parse(txt)}catch(er){$('#bmsg').textContent='That doesn’t look like a CaliFit backup.';return}
